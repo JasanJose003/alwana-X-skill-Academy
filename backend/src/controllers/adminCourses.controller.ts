@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { Course, CourseModule, Enrollment, Lesson, StudentPermission, User, VideoProgress, effectiveStatus } from "../models";
+import { Announcement, Certificate, Note, Question, Course, CourseModule, Enrollment, Lesson, StudentPermission, User, VideoProgress, effectiveStatus } from "../models";
 import { ApiError } from "../utils/ApiError";
 import { ok } from "../utils/respond";
 import { logActivity } from "../services/activity.service";
@@ -64,6 +64,10 @@ export async function deleteCourse(req: Request, res: Response) {
     Enrollment.deleteMany({ courseId: c._id }),
     StudentPermission.deleteMany({ courseId: c._id }),
     VideoProgress.deleteMany({ courseId: c._id }),
+    Announcement.deleteMany({ courseId: c._id }),
+    Question.deleteMany({ courseId: c._id }),
+    Note.deleteMany({ courseId: c._id }),
+    Certificate.deleteMany({ courseId: c._id }),
   ]);
   await c.deleteOne();
   ok(res, { deleted: true });
@@ -120,7 +124,8 @@ export async function deleteModule(req: Request, res: Response) {
   const m = await CourseModule.findById(req.params.id);
   if (!m) throw ApiError.notFound("Module not found");
   const lessonIds = await Lesson.find({ moduleId: m._id }).distinct("_id");
-  await Promise.all([Lesson.deleteMany({ moduleId: m._id }), VideoProgress.deleteMany({ lessonId: { $in: lessonIds } })]);
+  await Promise.all([Lesson.deleteMany({ moduleId: m._id }), VideoProgress.deleteMany({ lessonId: { $in: lessonIds } }),
+    Question.deleteMany({ lessonId: { $in: lessonIds } }), Note.deleteMany({ lessonId: { $in: lessonIds } })]);
   await m.deleteOne();
   ok(res, { deleted: true, lessonsDeleted: lessonIds.length });
 }
@@ -184,7 +189,7 @@ export async function updateLesson(req: Request, res: Response) {
 export async function deleteLesson(req: Request, res: Response) {
   const l = await Lesson.findById(req.params.id);
   if (!l) throw ApiError.notFound("Lesson not found");
-  await VideoProgress.deleteMany({ lessonId: l._id });
+  await Promise.all([VideoProgress.deleteMany({ lessonId: l._id }), Question.deleteMany({ lessonId: l._id }), Note.deleteMany({ lessonId: l._id })]);
   await StudentPermission.updateMany({}, { $pull: { manuallyUnlockedLessons: l._id, manuallyLockedLessons: l._id, customUnlockSchedule: { lessonId: l._id } } });
   await l.deleteOne();
   ok(res, { deleted: true });

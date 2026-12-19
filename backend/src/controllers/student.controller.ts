@@ -9,7 +9,7 @@ import { buildCourseTimeline, computeLessonState, loadCourseAccess, summarizeTim
 
 const COURSE_FIELDS = "title description thumbnail durationLabel startDate endDate status";
 
-function accessError(reason: string): ApiError {
+export function accessError(reason: string): ApiError {
   switch (reason) {
     case "ACCOUNT_EXPIRED": return new ApiError(403, "ACCOUNT_EXPIRED", "Your access has expired. Please contact the administrator.");
     case "ACCOUNT_SUSPENDED": return new ApiError(403, "ACCOUNT_SUSPENDED", "Your account is suspended. Please contact the administrator.");
@@ -20,7 +20,7 @@ function accessError(reason: string): ApiError {
 }
 
 /** Shared gate: loads lesson + validates every unlock condition server-side. */
-async function authorizeLesson(req: Request, lessonId: string) {
+export async function authorizeLesson(req: Request, lessonId: string) {
   const lesson = await Lesson.findById(lessonId).lean();
   if (!lesson || !lesson.isPublished) {
     logSuspicious(req, "requested missing or unpublished lesson", { lessonId });
@@ -44,14 +44,27 @@ async function enrolledCourses(studentId: Types.ObjectId) {
   return enrollments;
 }
 
+/** Assigned courses the student can't open yet, so the UI can say why instead of showing nothing. */
+async function explainUnavailable(courseId: Types.ObjectId, reason: string) {
+  const c = await Course.findById(courseId).select("title status").lean();
+  if (!c) return null;
+  const why = reason === "ENROLLMENT_EXPIRED" ? "ended" : c.status === "archived" ? "archived" : "preparing";
+  return { id: String(c._id), title: c.title, why };
+}
+
 export async function dashboard(req: Request, res: Response) {
   const user = req.user!;
   const enrollments = await enrolledCourses(user._id);
   const courses = [];
+  const unavailable = [];
   let nextUnlock: { at: Date; lessonTitle: string; courseTitle: string } | null = null;
   for (const e of enrollments) {
     const access = await loadCourseAccess(user, e.courseId);
-    if (!access.ok) continue;
+    if (!access.ok) {
+      const u = await explainUnavailable(e.courseId, access.reason);
+      if (u) unavailable.push(u);
+      continue;
+    }
     const tl = await buildCourseTimeline(user._id, e.courseId, access.ctx);
     const summary = summarizeTimeline(tl.lessons);
     const nextLesson = tl.lessons.find((l) => l.unlocked && !l.progress?.completed) ?? tl.lessons.find((l) => l.unlocked);
@@ -74,10 +87,12 @@ export async function dashboard(req: Request, res: Response) {
     student: { name: user.name, username: user.username, expiresAt: user.expiresAt },
     totals,
     courses,
+    unavailable,
     nextUnlock,
     lastWatched: last && last.lessonId ? {
       lessonId: String((last.lessonId as unknown as { _id: Types.ObjectId })._id),
       lessonTitle: (last.lessonId as unknown as { title: string }).title,
+      courseId: String((last.courseId as unknown as { _id: Types.ObjectId } | null)?._id ?? ""),
       courseTitle: (last.courseId as unknown as { title?: string })?.title ?? "",
       progressPercentage: last.progressPercentage,
       lastWatchedAt: last.lastWatchedAt,

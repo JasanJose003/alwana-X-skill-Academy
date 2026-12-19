@@ -15,15 +15,15 @@ export interface ContentModule { id: string; title: string; lessons: ContentLess
 export function CourseContent({ modules }: { modules: ContentModule[] }) {
   return (
     <div className="space-y-4">
-      {modules.map((m, i) => {
+      {modules.map((m) => {
         const done = m.lessons.filter((l) => l.progress?.completed).length;
         return (
           <Card key={m.id} className="animate-fade-up">
-            <CardHeader><CardTitle>Module {i + 1}: {m.title}</CardTitle><CardDescription>{done}/{m.lessons.length} completed</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="text-lg">{m.title}</CardTitle><CardDescription>{m.lessons.length ? `${done} of ${m.lessons.length} lessons done` : "Lessons coming soon"}</CardDescription></CardHeader>
             <CardContent className="space-y-2">
               {m.lessons.map((l) => {
                 const inner = (
-                  <div className={cn("flex items-center gap-4 rounded-xl border p-3 transition-colors", l.unlocked ? "bg-background/40 hover:border-primary/40" : "bg-muted/20 opacity-75")}>
+                  <div className={cn("flex items-center gap-4 rounded-lg border p-3 transition-colors", l.unlocked ? "hover:border-primary/50 hover:bg-accent/60" : "border-dashed bg-muted/40")}>
                     <div className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", l.progress?.completed ? "bg-success/15 text-success" : l.unlocked ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
                       {l.progress?.completed ? <CheckCircle2 className="h-5 w-5" /> : l.unlocked ? <PlayCircle className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
                     </div>

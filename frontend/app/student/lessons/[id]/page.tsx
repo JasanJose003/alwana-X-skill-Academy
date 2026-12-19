@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton, Progress } from "@/components/ui/misc";
 import { ProtectedPlayer, type PlayerControl } from "@/components/student/ProtectedPlayer";
+import { LessonTabs } from "@/components/student/LessonTabs";
 import { cn, fmtDateTime, fmtDuration } from "@/lib/utils";
 import type { Summary } from "@/types";
 
@@ -36,7 +37,7 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
 
   const onProgress = useCallback((p: { progressPercentage: number; completed: boolean; justCompleted: boolean }) => {
     setLive({ pct: p.progressPercentage, done: p.completed });
-    if (p.justCompleted) { toast.success("Lesson completed!"); reload(); }
+    if (p.justCompleted) { toast.success("Lesson completed. Nice work!"); reload(); }
   }, [reload]);
   const onBlocked = useCallback((e: ApiError) => {
     if (e.code === "ACCOUNT_EXPIRED" || e.code === "ACCOUNT_SUSPENDED") router.replace(`/account-blocked?reason=${e.code}`);
@@ -81,8 +82,8 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="no-select min-w-0">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Lesson {data.lesson.lessonNumber}{data.lesson.duration ? ` · ${fmtDuration(data.lesson.duration)}` : ""}</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{data.lesson.title}</h1>
+            <p className="text-sm text-muted-foreground">Lesson {data.lesson.lessonNumber}{data.lesson.duration ? ` · ${fmtDuration(data.lesson.duration)}` : ""}</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{data.lesson.title}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {done ? <Badge variant="success" className="h-9 px-3 text-sm"><CheckCircle2 /> Completed</Badge> : (
@@ -94,16 +95,17 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
         </div>
         {!done && <div className="flex items-center gap-3 text-xs text-muted-foreground"><Progress value={pct} className="max-w-xs" /><span>{pct}% watched{pct < minManual ? ` · mark complete unlocks at ${minManual}%` : ""}</span></div>}
 
-        {data.lesson.description && <Card className="p-5"><p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{data.lesson.description}</p></Card>}
 
         <div className="flex gap-3">
-          <Button variant="outline" className="flex-1 justify-start" disabled={!data.prev?.unlocked} onClick={() => data.prev && router.push(`/student/lessons/${data.prev.id}`)}>
+          <Button variant="outline" className="min-w-0 flex-1 justify-start" disabled={!data.prev?.unlocked} onClick={() => data.prev && router.push(`/student/lessons/${data.prev.id}`)}>
             <ChevronLeft /><span className="truncate">{data.prev ? data.prev.title : "No previous lesson"}</span>
           </Button>
-          <Button variant="outline" className="flex-1 justify-end" disabled={!data.next?.unlocked} onClick={() => data.next && router.push(`/student/lessons/${data.next.id}`)}>
+          <Button variant="outline" className="min-w-0 flex-1 justify-end" disabled={!data.next?.unlocked} onClick={() => data.next && router.push(`/student/lessons/${data.next.id}`)}>
             <span className="truncate">{data.next ? (data.next.unlocked ? data.next.title : `Unlocks ${fmtDateTime(data.next.unlockAt)}`) : "Last lesson"}</span><ChevronRight />
           </Button>
         </div>
+
+        <LessonTabs key={`tabs-${id}`} lessonId={id} description={data.lesson.description} />
       </div>
 
       <Card className="h-fit overflow-hidden xl:sticky xl:top-6">
@@ -115,7 +117,7 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {data.modules.map((m) => (
             <div key={m.id} className="mb-2">
-              <p className="px-2 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{m.title}</p>
+              <p className="px-2 py-2 text-xs font-medium text-muted-foreground">{m.title}</p>
               {data.lessons.filter((l) => l.moduleId === m.id).map((l) => {
                 const current = l.id === id;
                 const inner = (

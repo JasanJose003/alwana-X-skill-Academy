@@ -25,6 +25,9 @@ export interface PermissionLike {
   customUnlockSchedule?: { lessonId: Types.ObjectId | string; unlockAt: Date }[];
 }
 
+/** Optional dates cleared in older versions were saved as 1 Jan 1970. Treat those as "not set". */
+export const realDate = (d?: Date | null): Date | null => (d && new Date(d).getTime() > 0 ? new Date(d) : null);
+
 /** unlockDate = courseStartDate + (unlockDay - 1) days */
 export function scheduledUnlockDate(courseStart: Date, unlockDay: number) {
   return new Date(courseStart.getTime() + (Math.max(1, unlockDay) - 1) * DAY_MS);
@@ -54,8 +57,9 @@ export function computeLessonState(
   let unlockAt: Date | null = null;
   if (custom) unlockAt = new Date(custom.unlockAt);
   else if (ctx.unlockMode === "manual") return { unlocked: false, reason: "AWAITING_MANUAL", unlockAt: null };
-  else if (lesson.unlockAt) unlockAt = new Date(lesson.unlockAt);
+  else if (realDate(lesson.unlockAt)) unlockAt = realDate(lesson.unlockAt);
   else unlockAt = scheduledUnlockDate(ctx.courseStart, lesson.unlockDay ?? 1);
+  if (!unlockAt) return { unlocked: false, reason: "AWAITING_MANUAL", unlockAt: null };
 
   return unlockAt.getTime() <= now.getTime()
     ? { unlocked: true, reason: "UNLOCKED", unlockAt }
@@ -80,11 +84,12 @@ export async function loadCourseAccess(
   ]);
   if (!enrollment) return { ok: false as const, reason: "NOT_ENROLLED" as AccessFailure };
   if (!course || course.status !== "active") return { ok: false as const, reason: "COURSE_UNAVAILABLE" as AccessFailure };
-  if (enrollment.expiresAt && enrollment.expiresAt.getTime() <= now.getTime())
+  const enrollmentEnd = realDate(enrollment.expiresAt);
+  if (enrollmentEnd && enrollmentEnd.getTime() <= now.getTime())
     return { ok: false as const, reason: "ENROLLMENT_EXPIRED" as AccessFailure };
 
   const perm = await StudentPermission.findOne({ studentId: student._id, courseId }).lean();
-  const courseStart = enrollment.courseStartDate ?? course.startDate;
+  const courseStart = realDate(enrollment.courseStartDate) ?? course.startDate;
   return {
     ok: true as const,
     course,

@@ -67,7 +67,7 @@ export default function Timeline({ params }: { params: Promise<{ studentId: stri
                   {ls.map((l) => (
                     <li key={l.id} className="relative">
                       <span className={cn("absolute -left-[33px] top-3 grid h-5 w-5 place-items-center rounded-full ring-4 ring-card",
-                        l.progress?.completed ? "bg-success text-white" : l.unlocked ? "bg-primary text-white" : "bg-muted text-muted-foreground")}>
+                        l.progress?.completed ? "bg-success text-background" : l.unlocked ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
                         {l.progress?.completed ? <CheckCircle2 className="h-3 w-3" /> : l.unlocked ? <Unlock className="h-3 w-3" /> : l.isPublished === false ? <Circle className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
                       </span>
                       <div className="flex flex-col gap-3 rounded-xl border bg-background/40 p-3 md:flex-row md:items-center">

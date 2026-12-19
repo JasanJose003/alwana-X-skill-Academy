@@ -41,6 +41,12 @@ export const adminService = {
   bulkLessons: (ids: string[], action: string) => api("/admin/lessons/bulk", { method: "POST", body: { ids, action } }),
   previewLesson: (id: string) => api<{ videoId: string; title: string; description: string }>(`/admin/lessons/${id}/preview`),
 
+  createAnnouncement: (body: unknown) => api("/admin/announcements", { method: "POST", body }),
+  updateAnnouncement: (id: string, body: unknown) => api(`/admin/announcements/${id}`, { method: "PUT", body }),
+  deleteAnnouncement: (id: string) => api(`/admin/announcements/${id}`, { method: "DELETE" }),
+  answerQuestion: (id: string, answer: string) => api(`/admin/questions/${id}/answer`, { method: "PUT", body: { answer } }),
+  deleteQuestion: (id: string) => api(`/admin/questions/${id}`, { method: "DELETE" }),
+
   updateSettings: (body: unknown) => api("/admin/settings", { method: "PUT", body }),
   updateProfile: (body: unknown) => api("/admin/profile", { method: "PUT", body }),
 };
@@ -50,6 +56,8 @@ export const studentService = {
     videoId: string; host: string; playerVars: Record<string, number>; resumeAt: number;
     watermark: { name: string; username: string; studentId: string; email: string }; accessCheckSeconds: number;
   }>(`/student/lessons/${lessonId}/playback`, { silent: true }),
+  saveNote: (lessonId: string, body: string) => api<{ body: string; updatedAt: string }>(`/student/lessons/${lessonId}/note`, { method: "PUT", body: { body } }),
+  ask: (lessonId: string, body: string) => api(`/student/lessons/${lessonId}/questions`, { method: "POST", body: { body } }),
   accessCheck: (lessonId: string) => api(`/student/lessons/${lessonId}/access`, { silent: true }),
   progress: (body: { lessonId: string; position: number; duration?: number; event: string }) =>
     api<{ progressPercentage: number; completed: boolean; justCompleted: boolean }>("/student/progress", { method: "POST", body, silent: true }),

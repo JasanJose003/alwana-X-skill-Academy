@@ -71,13 +71,30 @@ export default function CourseBuilder({ params }: { params: Promise<{ id: string
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between animate-fade-up">
         <div>
           <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{course.title}</h1><StatusBadge status={course.status} /></div>
-          <p className="mt-1 text-sm text-muted-foreground">Day 1: {fmtDateTime(course.startDate)}{course.endDate ? ` · ends ${fmtDate(course.endDate)}` : ""} · {course.unlockMode === "auto" ? "Automatic day-wise unlock" : "Manual unlock"} · {modules.length} modules · {totalLessons} videos</p>
+          <p className="mt-1 text-sm text-muted-foreground">Day 1: {fmtDateTime(course.startDate)}{course.endDate ? ` · ends ${fmtDate(course.endDate)}` : ""} · {course.unlockMode === "auto" ? "Automatic day-wise unlock" : "Manual unlock"} · {modules.length} {modules.length === 1 ? "module" : "modules"} · {totalLessons} {totalLessons === 1 ? "video" : "videos"}</p>
         </div>
         <div className="flex gap-2">
-          {course.status !== "active" && <Button variant="success" onClick={() => run(() => adminService.updateCourse(id, { status: "active" }), "Course is now live")}>Make active</Button>}
+          {course.status !== "active" && <Button variant="success" onClick={() => run(() => adminService.updateCourse(id, { status: "active" }), "Course is now live")}>Make live</Button>}
           <Button variant="outline" onClick={() => setEditCourse(true)}><Pencil /> Edit course</Button>
         </div>
       </div>
+
+      {(() => {
+        const published = modules.reduce((a, m) => a + m.lessons.filter((l) => l.isPublished).length, 0);
+        const problems = [
+          course.status !== "active" && "The course isn't live. Choose Make live above.",
+          !totalLessons && "There are no videos yet. Add a module, then a video.",
+          totalLessons > 0 && !published && "No video is published. Switch on Live next to a video.",
+          new Date(course.startDate) > new Date() && `The course starts on ${fmtDateTime(course.startDate)}. Videos stay locked until then.`,
+          !students.length && "No students are assigned. Add them in the Students tab.",
+        ].filter(Boolean) as string[];
+        return problems.length ? (
+          <div className="mb-6 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
+            <p className="font-medium">Before students can watch this course:</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+          </div>
+        ) : null;
+      })()}
 
       <Tabs defaultValue="content">
         <TabsList className="mb-4"><TabsTrigger value="content"><Layers className="h-4 w-4" /> Modules & videos</TabsTrigger><TabsTrigger value="students"><Users className="h-4 w-4" /> Students ({students.length})</TabsTrigger></TabsList>

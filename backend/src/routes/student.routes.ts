@@ -5,8 +5,9 @@ import { csrfProtect } from "../middleware/csrf";
 import { maintenanceGate } from "../middleware/maintenance";
 import { playbackLimiter } from "../middleware/rateLimit";
 import { validate, idParams } from "../middleware/validate";
-import { progressQuery, progressSchema } from "../validators";
+import { askSchema, noteSchema, progressQuery, progressSchema } from "../validators";
 import * as c from "../controllers/student.controller";
+import * as g from "../controllers/engagement.controller";
 
 const r = Router();
 // Every student route: session + student role + live expiry/suspension check + maintenance gate
@@ -20,4 +21,11 @@ r.get("/lessons/:id/playback", playbackLimiter, validate({ params: idParams }), 
 r.get("/lessons/:id/access", validate({ params: idParams }), h(c.accessCheck));
 r.post("/progress", validate({ body: progressSchema }), h(c.saveProgress));
 r.get("/progress", validate({ query: progressQuery }), h(c.myProgress));
+
+r.get("/announcements", h(g.myAnnouncements));
+r.get("/courses/:id/certificate", validate({ params: idParams }), h(g.myCertificate));
+r.get("/lessons/:id/note", validate({ params: idParams }), h(g.getNote));
+r.put("/lessons/:id/note", validate({ params: idParams, body: noteSchema }), h(g.saveNote));
+r.get("/lessons/:id/questions", validate({ params: idParams }), h(g.lessonQuestions));
+r.post("/lessons/:id/questions", validate({ params: idParams, body: askSchema }), h(g.askQuestion));
 export default r;

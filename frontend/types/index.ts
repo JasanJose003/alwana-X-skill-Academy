@@ -27,3 +27,5 @@ export interface TimelineLesson {
   progress: { percentage: number; completed: boolean; lastWatchedAt: string } | null;
   studentOverride?: "default" | "unlock" | "lock" | "date";
 }
+export interface Announcement { id: string; title: string; body: string; pinned: boolean; course: { id: string; title: string } | null; createdAt: string }
+export interface QuestionItem { id: string; body: string; answer: string; answeredAt: string | null; createdAt: string }

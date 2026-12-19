@@ -155,7 +155,7 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
 
   const label = wm ? `${wm.name} · @${wm.username} · ${wm.studentId}` : "";
   return (
-    <div ref={wrapRef} className="no-select relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-2xl shadow-black/50 ring-1 ring-border [&:fullscreen]:rounded-none"
+    <div ref={wrapRef} className="no-select relative aspect-video w-full overflow-hidden rounded-2xl bg-black ring-1 ring-border [&:fullscreen]:rounded-none"
       onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
       <div ref={mountRef} className="absolute inset-0 [&>iframe]:h-full [&>iframe]:w-full" />
 
@@ -175,12 +175,12 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
       )}
 
       {status === "loading" && (
-        <div className="absolute inset-0 z-20 grid place-items-center bg-gradient-to-br from-card to-black">
-          <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground"><Loader2 className="h-8 w-8 animate-spin text-primary" /> Preparing your lesson…</div>
+        <div className="absolute inset-0 z-20 grid place-items-center bg-gradient-to-br from-[#0c262b] to-black">
+          <div className="flex flex-col items-center gap-3 text-sm text-white/70"><Loader2 className="h-8 w-8 animate-spin text-[#f2b53a]" /> Preparing your lesson…</div>
         </div>
       )}
       {(status === "error" || status === "blocked") && (
-        <div className="absolute inset-0 z-20 grid place-items-center bg-black/95 p-6 text-center">
+        <div className="absolute inset-0 z-20 grid place-items-center bg-black/95 p-6 text-center text-white">
           <div className="max-w-sm">
             <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-destructive/15 text-destructive">{status === "blocked" ? <Lock className="h-6 w-6" /> : <ShieldAlert className="h-6 w-6" />}</div>
             <p className="text-sm">{message}</p>
@@ -188,7 +188,7 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
         </div>
       )}
       {status === "ready" && (
-        <Button size="icon" variant="secondary" onClick={toggleFs} className="absolute right-3 top-3 z-30 h-8 w-8 bg-black/50 opacity-70 backdrop-blur hover:opacity-100" aria-label={fs ? "Exit fullscreen" : "Fullscreen"}>
+        <Button size="icon" variant="secondary" onClick={toggleFs} className="absolute right-3 top-3 z-30 h-8 w-8 bg-black/60 text-white opacity-80 hover:bg-black/80 hover:opacity-100" aria-label={fs ? "Exit fullscreen" : "Fullscreen"}>
           {fs ? <Minimize /> : <Maximize />}
         </Button>
       )}

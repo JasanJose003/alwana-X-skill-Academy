@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Users, UserCheck, Clock, Ban, BookOpen, Video, Eye, AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Users, UserCheck, Clock, Ban, BookOpen, Video, Eye, AlertTriangle, ArrowRight, CheckCircle2, MessageCircleQuestion } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApi } from "@/hooks/useApi";
 import { StatCard } from "@/components/shared/StatCard";
@@ -18,7 +18,7 @@ interface Dash {
   activityChart: { date: string; logins: number; views: number }[];
   statusChart: { name: string; value: number }[];
 }
-const PIE = ["hsl(152 62% 45%)", "hsl(38 92% 55%)", "hsl(0 72% 55%)"];
+const PIE = ["hsl(var(--success))", "hsl(var(--warning))", "hsl(var(--destructive))"];
 
 export default function AdminDashboard() {
   const { data, loading, error, reload } = useApi<Dash>("/admin/dashboard");
@@ -28,6 +28,7 @@ export default function AdminDashboard() {
     <>
       <PageHeader title="Dashboard" description="Overview of students, courses and engagement"
         actions={<Button asChild><Link href="/admin/students?new=1"><Users /> Add student</Link></Button>} />
+      {!!s?.openQuestions && <Link href="/admin/questions" className="mb-6 flex items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm hover:border-warning"><MessageCircleQuestion className="h-5 w-5 shrink-0 text-warning" /><span className="flex-1">{s.openQuestions === 1 ? "1 student question is" : `${s.openQuestions} student questions are`} waiting for an answer</span><ArrowRight className="h-4 w-4" /></Link>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading || !s ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-28" />) : (
           <>
@@ -51,15 +52,15 @@ export default function AdminDashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.activityChart.map((d) => ({ ...d, label: d.date.slice(5) }))}>
                   <defs>
-                    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(217 91% 60%)" stopOpacity={0.4} /><stop offset="100%" stopColor="hsl(217 91% 60%)" stopOpacity={0} /></linearGradient>
-                    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(152 62% 45%)" stopOpacity={0.35} /><stop offset="100%" stopColor="hsl(152 62% 45%)" stopOpacity={0} /></linearGradient>
+                    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} /><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} /></linearGradient>
+                    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--success))" stopOpacity={0.35} /><stop offset="100%" stopColor="hsl(var(--success))" stopOpacity={0} /></linearGradient>
                   </defs>
-                  <CartesianGrid stroke="hsl(222 30% 16%)" vertical={false} />
-                  <XAxis dataKey="label" stroke="hsl(217 15% 50%)" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="hsl(217 15% 50%)" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} width={30} />
-                  <Tooltip contentStyle={{ background: "hsl(223 44% 8%)", border: "1px solid hsl(222 30% 16%)", borderRadius: 12 }} />
-                  <Area type="monotone" dataKey="views" name="Video opens" stroke="hsl(152 62% 45%)" fill="url(#g2)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="logins" name="Logins" stroke="hsl(217 91% 60%)" fill="url(#g1)" strokeWidth={2} />
+                  <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} width={30} />
+                  <Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
+                  <Area type="monotone" dataKey="views" name="Video opens" stroke="hsl(var(--success))" fill="url(#g2)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="logins" name="Logins" stroke="hsl(var(--primary))" fill="url(#g1)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -75,7 +76,7 @@ export default function AdminDashboard() {
                     <Pie data={data.statusChart} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={3} stroke="none">
                       {data.statusChart.map((_, i) => <Cell key={i} fill={PIE[i]} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: "hsl(223 44% 8%)", border: "1px solid hsl(222 30% 16%)", borderRadius: 12 }} />
+                    <Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 12 }} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="flex justify-center gap-4 text-xs">

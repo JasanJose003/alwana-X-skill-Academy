@@ -1,4 +1,4 @@
-# LearnVault: Secure Video Learning Platform
+# alwanXskillacademy: Secure Video Learning Platform
 
 A full-stack LMS where an administrator creates student accounts, builds courses from YouTube videos, and releases lessons day by day. Students log in with admin-issued credentials and watch lessons in a protected, watermarked player. Expiry, suspension and lesson locks are enforced by the backend on every request.
 

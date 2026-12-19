@@ -48,7 +48,7 @@ export default function StudentDetail({ params }: { params: Promise<{ id: string
 
       <Card className="mb-6 animate-fade-up">
         <CardContent className="flex flex-col gap-6 p-6 lg:flex-row lg:items-center">
-          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-primary to-indigo-500 text-xl font-semibold text-white">{initials(s.name)}</div>
+          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-primary text-xl font-semibold text-primary-foreground">{initials(s.name)}</div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">{s.name}</h1><StatusBadge status={s.status} /></div>
             <p className="text-sm text-muted-foreground">@{s.username}</p>
@@ -96,10 +96,11 @@ export default function StudentDetail({ params }: { params: Promise<{ id: string
             <div key={c.courseId} className="rounded-xl border bg-background/40 p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="font-medium">{c.title} {c.status !== "active" && <Badge variant="muted" className="ml-1">{c.status}</Badge>}</p>
+                  <p className="font-medium">{c.title} {c.status !== "active" && <Badge variant="warning" className="ml-1">Not live: student can't see it</Badge>}</p>
                   <p className="text-xs text-muted-foreground">Day 1: {fmtDateTime(c.courseStartDate)} {c.personalStartDate ? "(personal)" : "(course default)"}{c.enrollmentExpiresAt ? ` · course access ends ${fmtDate(c.enrollmentExpiresAt)}` : ""}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {c.status !== "active" && <Button size="sm" onClick={() => run(() => adminService.updateCourse(c.courseId, { status: "active" }), "Course is now live")}>Make live</Button>}
                   <Button asChild size="sm" variant="secondary"><Link href={`/admin/unlocks/${id}/${c.courseId}`}>Unlock timeline</Link></Button>
                   <Button size="sm" variant="outline" onClick={() => setSchedule(c)}>Schedule</Button>
                   <Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: `Remove from ${c.title}?`, description: "Their progress is kept and restored if you re-assign the course.", destructive: true, confirmText: "Remove" })) run(() => adminService.unenroll(id, c.courseId), "Removed from course"); }}><X /></Button>
@@ -190,7 +191,7 @@ function EnrollDialog({ open, onClose, courses, studentId, onDone }: { open: boo
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent title="Assign course">
         <div className="space-y-4">
-          <Field label="Course"><Select value={courseId} onChange={(e) => setCourseId(e.target.value)}><option value="">Select a course</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</Select></Field>
+          <Field label="Course"><Select value={courseId} onChange={(e) => setCourseId(e.target.value)}><option value="">Select a course</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.title}{c.status !== "active" ? " (not live yet)" : ""}</option>)}</Select></Field>
           <SwitchRow label="Personal start date" description="Day 1 for this student starts on a different date than the course" checked={personal} onCheckedChange={setPersonal} />
           {personal && <Field label="Day 1 for this student"><Input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></Field>}
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!courseId} loading={busy} onClick={save}>Assign</Button></div>

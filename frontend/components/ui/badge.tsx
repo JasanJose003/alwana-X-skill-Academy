@@ -17,5 +17,5 @@ export function Badge({ className, variant, ...p }: React.HTMLAttributes<HTMLSpa
 }
 export function StatusBadge({ status }: { status: string }) {
   const v = status === "active" ? "success" : status === "expired" ? "warning" : status === "suspended" ? "destructive" : status === "draft" ? "muted" : status === "archived" ? "muted" : "default";
-  return <Badge variant={v as "success"} className="capitalize">{status}</Badge>;
+  return <Badge variant={v as "success"} className="capitalize">{status === "draft" ? "Not live (draft)" : status}</Badge>;
 }

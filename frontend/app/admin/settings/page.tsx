@@ -53,7 +53,7 @@ export default function SettingsPage() {
                 <Field label="Support email" hint="Shown to expired/suspended students"><Input value={s.supportEmail} onChange={(e) => setS({ ...s, supportEmail: e.target.value })} /></Field>
               </div>
               <Field label={`Completion threshold: ${s.completionThreshold}%`} hint="A lesson auto-completes once this much has been watched. Manual 'mark complete' needs 20 points less.">
-                <input type="range" min={50} max={100} step={5} value={s.completionThreshold} onChange={(e) => setS({ ...s, completionThreshold: Number(e.target.value) })} className="w-full accent-[hsl(217_91%_60%)]" />
+                <input type="range" min={50} max={100} step={5} value={s.completionThreshold} onChange={(e) => setS({ ...s, completionThreshold: Number(e.target.value) })} className="w-full accent-primary" />
               </Field>
               <SwitchRow label="Students may change their password" checked={s.allowStudentPasswordChange} onCheckedChange={(x) => setS({ ...s, allowStudentPasswordChange: x })} />
               <SwitchRow label="Maintenance mode" description="Blocks all student access. Admins can still sign in." checked={s.maintenanceMode} onCheckedChange={(x) => setS({ ...s, maintenanceMode: x })} />

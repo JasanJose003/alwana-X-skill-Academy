@@ -2,7 +2,7 @@ import { Schema, model } from "mongoose";
 const settingSchema = new Schema(
   {
     key: { type: String, default: "global", unique: true },
-    platformName: { type: String, default: "LearnVault", maxlength: 80 },
+    platformName: { type: String, default: "alwanXskillacademy", maxlength: 80 },
     supportEmail: { type: String, default: "", maxlength: 200 },
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "The platform is under maintenance. Please check back soon.", maxlength: 500 },

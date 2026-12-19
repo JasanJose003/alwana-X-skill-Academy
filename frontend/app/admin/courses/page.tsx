@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { PageHeader, Skeleton, EmptyState, ErrorBox } from "@/components/ui/misc";
 import { CourseForm } from "@/components/admin/CourseForm";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
+import { CourseCover } from "@/components/CourseCover";
 import { fmtDate } from "@/lib/utils";
 import type { Course } from "@/types";
 
@@ -46,13 +47,9 @@ export default function CoursesPage() {
           {data.map((c) => (
             <Card key={c.id} className="group overflow-hidden transition-colors hover:border-primary/40 animate-fade-up">
               <Link href={`/admin/courses/${c.id}`} className="block">
-                <div className="relative aspect-video bg-gradient-to-br from-primary/30 via-indigo-500/20 to-transparent">
-                  {c.thumbnail ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.thumbnail} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                  ) : <BookOpen className="absolute inset-0 m-auto h-10 w-10 text-primary/60" />}
-                  <div className="absolute left-3 top-3"><StatusBadge status={c.status} /></div>
-                </div>
+                <CourseCover id={c.id} thumbnail={c.thumbnail} className="aspect-[16/8]">
+                  <div className="absolute left-3 top-3 rounded-full bg-card"><StatusBadge status={c.status} /></div>
+                </CourseCover>
               </Link>
               <div className="p-5">
                 <Link href={`/admin/courses/${c.id}`} className="line-clamp-1 font-semibold hover:text-primary">{c.title}</Link>
@@ -62,6 +59,7 @@ export default function CoursesPage() {
                   <span className="flex items-center gap-1"><PlayCircle className="h-3.5 w-3.5" />{c.publishedLessons}/{c.totalLessons} live</span>
                   <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{c.studentCount} students</span>
                 </div>
+                {c.status === "draft" && !!c.studentCount && <p className="mt-2 text-xs text-warning">Students can&apos;t see this course until it&apos;s live.</p>}
                 <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Calendar className="h-3.5 w-3.5" /> Starts {fmtDate(c.startDate)} · {c.unlockMode === "auto" ? "daily unlock" : "manual unlock"}</p>
                 <div className="mt-4 flex gap-1 border-t pt-3">
                   <Button size="sm" variant="ghost" onClick={() => setEditing(c)}><Pencil /> Edit</Button>

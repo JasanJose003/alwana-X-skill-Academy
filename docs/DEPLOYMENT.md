@@ -56,7 +56,6 @@ Note: Render's free plan sleeps after inactivity, so the first request can take 
 
 ```
 NEXT_PUBLIC_API_URL=/api
-NEXT_PUBLIC_APP_NAME=LearnVault
 BACKEND_URL=https://<service>.onrender.com
 ```
 

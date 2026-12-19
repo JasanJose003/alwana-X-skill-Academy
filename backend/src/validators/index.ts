@@ -3,7 +3,8 @@ import { objectId } from "../middleware/validate";
 import { PASSWORD_RULE, PASSWORD_RULE_TEXT } from "../utils/password";
 
 const dateish = z.coerce.date();
-const optDate = z.union([z.coerce.date(), z.null()]).optional();
+// null must be tried first: z.coerce.date() turns null into 1 Jan 1970, which unlocked or expired things by accident
+const optDate = z.union([z.null(), z.coerce.date()]).optional();
 const password = z.string().regex(PASSWORD_RULE, PASSWORD_RULE_TEXT);
 const username = z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,40}$/, "3-40 chars: letters, numbers, dot, dash, underscore");
 const url = z.union([z.string().trim().url().max(1000), z.literal("")]).optional();
@@ -171,6 +172,20 @@ export const adminProfileSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(200).optional(),
   phone: z.string().trim().max(30).optional(),
 }).strict();
+
+// ---------- announcements, questions, notes ----------
+const announcementBase = {
+  title: z.string().trim().min(2).max(160),
+  body: z.string().trim().min(1).max(4000),
+  courseId: z.union([z.null(), objectId]).optional(),
+  pinned: z.boolean().optional(),
+};
+export const createAnnouncementSchema = z.object(announcementBase).strict();
+export const updateAnnouncementSchema = z.object(announcementBase).partial().strict();
+export const questionsQuery = z.object({ status: z.enum(["open", "answered", "all"]).optional().default("open") }).strict();
+export const answerSchema = z.object({ answer: z.string().trim().min(1).max(4000) }).strict();
+export const askSchema = z.object({ body: z.string().trim().min(3).max(2000) }).strict();
+export const noteSchema = z.object({ body: z.string().max(10000) }).strict();
 
 // ---------- student ----------
 export const progressSchema = z.object({

@@ -7,6 +7,7 @@ import * as v from "../validators";
 import * as st from "../controllers/adminStudents.controller";
 import * as co from "../controllers/adminCourses.controller";
 import * as m from "../controllers/adminMisc.controller";
+import * as g from "../controllers/engagement.controller";
 
 const r = Router();
 // Every admin route: valid session + admin role (checked server-side) + CSRF for writes
@@ -58,6 +59,15 @@ r.delete("/lessons/:id", validate({ params: idParams }), h(co.deleteLesson));
 r.post("/lessons/:id/unlock", validate({ params: idParams }), h(co.unlockLesson));
 r.post("/lessons/:id/lock", validate({ params: idParams }), h(co.lockLesson));
 r.post("/lessons/:id/reset-lock", validate({ params: idParams }), h(co.resetLessonLock));
+
+// Announcements + student questions
+r.get("/announcements", h(g.listAnnouncements));
+r.post("/announcements", validate({ body: v.createAnnouncementSchema }), h(g.createAnnouncement));
+r.put("/announcements/:id", validate({ params: idParams, body: v.updateAnnouncementSchema }), h(g.updateAnnouncement));
+r.delete("/announcements/:id", validate({ params: idParams }), h(g.deleteAnnouncement));
+r.get("/questions", validate({ query: v.questionsQuery }), h(g.listQuestions));
+r.put("/questions/:id/answer", validate({ params: idParams, body: v.answerSchema }), h(g.answerQuestion));
+r.delete("/questions/:id", validate({ params: idParams }), h(g.deleteQuestion));
 
 // Unlock / expiry / logs / settings
 r.get("/unlocks", h(m.unlockOverview));

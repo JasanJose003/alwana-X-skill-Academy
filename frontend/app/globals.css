@@ -4,46 +4,77 @@
 
 @layer base {
   :root {
-    --background: 224 47% 5%;
-    --foreground: 210 40% 98%;
-    --card: 223 44% 8%;
-    --card-foreground: 210 40% 98%;
-    --popover: 223 44% 8%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 60%;
+    --background: 180 14% 96%;
+    --foreground: 188 45% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 188 45% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 188 45% 11%;
+    --primary: 184 70% 23%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 222 35% 14%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 222 32% 13%;
-    --muted-foreground: 217 15% 64%;
-    --accent: 222 35% 16%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 72% 55%;
+    --secondary: 182 18% 90%;
+    --secondary-foreground: 188 45% 14%;
+    --muted: 182 16% 91%;
+    --muted-foreground: 188 12% 38%;
+    --accent: 182 20% 92%;
+    --accent-foreground: 188 45% 11%;
+    --destructive: 8 70% 43%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 62% 45%;
-    --warning: 38 92% 55%;
-    --border: 222 30% 16%;
-    --input: 222 30% 18%;
-    --ring: 217 91% 60%;
-    --sidebar: 225 50% 4%;
-    --radius: 0.85rem;
+    --success: 150 60% 27%;
+    --warning: 32 90% 34%;
+    --plum: 328 45% 36%;
+    --border: 184 16% 85%;
+    --input: 184 14% 76%;
+    --ring: 184 70% 28%;
+    --sidebar: 188 58% 11%;
+    --radius: 0.7rem;
+    color-scheme: light;
+  }
+  .dark {
+    --background: 190 34% 7%;
+    --foreground: 170 20% 94%;
+    --card: 190 28% 10.5%;
+    --card-foreground: 170 20% 94%;
+    --popover: 190 28% 11%;
+    --popover-foreground: 170 20% 94%;
+    --primary: 40 88% 60%;
+    --primary-foreground: 190 60% 9%;
+    --secondary: 190 22% 17%;
+    --secondary-foreground: 170 20% 94%;
+    --muted: 190 20% 16%;
+    --muted-foreground: 182 10% 65%;
+    --accent: 190 22% 18%;
+    --accent-foreground: 170 20% 94%;
+    --destructive: 10 78% 62%;
+    --destructive-foreground: 190 60% 9%;
+    --success: 152 50% 56%;
+    --warning: 34 90% 62%;
+    --plum: 330 60% 74%;
+    --border: 190 18% 19%;
+    --input: 190 16% 27%;
+    --ring: 40 88% 60%;
+    --sidebar: 190 42% 5%;
     color-scheme: dark;
   }
   * { @apply border-border; }
-  body {
-    @apply bg-background text-foreground antialiased;
-    background-image:
-      radial-gradient(60rem 30rem at 10% -10%, hsl(217 91% 60% / 0.08), transparent 60%),
-      radial-gradient(40rem 25rem at 100% 0%, hsl(250 80% 60% / 0.06), transparent 60%);
-    background-attachment: fixed;
-  }
-  ::selection { background: hsl(217 91% 60% / 0.35); }
+  body { @apply bg-background text-foreground antialiased; }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  ::selection { background: hsl(40 88% 60% / 0.4); }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: hsl(222 30% 20%); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-  input[type="datetime-local"]::-webkit-calendar-picker-indicator, input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--input)); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 }
 
 @layer utilities {
   .no-select { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .glass { @apply bg-card/70 backdrop-blur-xl; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body:has(.certificate) * { visibility: hidden; }
+  body:has(.certificate) .certificate, body:has(.certificate) .certificate * { visibility: visible; }
+  .certificate { position: fixed !important; inset: 0; width: 100vw !important; max-width: none !important; height: 100vh; border: 0 !important; border-radius: 0 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

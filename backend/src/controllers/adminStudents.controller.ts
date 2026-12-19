@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { Types } from "mongoose";
 import {
-  Course, Enrollment, Session, StudentPermission, User, VideoProgress, effectiveStatus,
+  Certificate, Note, Question, Course, Enrollment, Session, StudentPermission, User, VideoProgress, effectiveStatus,
 } from "../models";
 import { ApiError } from "../utils/ApiError";
 import { ok } from "../utils/respond";
@@ -9,7 +9,7 @@ import { generatePassword, hashPassword } from "../utils/password";
 import { escapeRegex } from "../utils/request";
 import { revokeAllSessions } from "../services/token.service";
 import { logActivity } from "../services/activity.service";
-import { buildCourseTimeline, summarizeTimeline } from "../services/unlock.service";
+import { buildCourseTimeline, summarizeTimeline, realDate } from "../services/unlock.service";
 import { publicUser } from "./auth.controller";
 
 const DAY = 86400000;
@@ -126,7 +126,7 @@ export async function getStudent(req: Request, res: Response) {
     const c = e.courseId as unknown as { _id: Types.ObjectId; title: string; startDate: Date; unlockMode: "auto" | "manual"; status: string; thumbnail: string } | null;
     if (!c) continue;
     const perm = await StudentPermission.findOne({ studentId: s._id, courseId: c._id }).lean();
-    const courseStart = e.courseStartDate ?? c.startDate;
+    const courseStart = realDate(e.courseStartDate) ?? c.startDate;
     const tl = await buildCourseTimeline(s._id, c._id, { courseStart, unlockMode: c.unlockMode, perm });
     courses.push({
       enrollmentId: String(e._id),
@@ -135,8 +135,8 @@ export async function getStudent(req: Request, res: Response) {
       status: c.status,
       thumbnail: c.thumbnail,
       courseStartDate: courseStart,
-      personalStartDate: e.courseStartDate,
-      enrollmentExpiresAt: e.expiresAt,
+      personalStartDate: realDate(e.courseStartDate),
+      enrollmentExpiresAt: realDate(e.expiresAt),
       enrollmentDate: e.enrollmentDate,
       summary: summarizeTimeline(tl.lessons),
     });
@@ -188,6 +188,9 @@ export async function deleteStudent(req: Request, res: Response) {
     Enrollment.deleteMany({ studentId: s._id }),
     StudentPermission.deleteMany({ studentId: s._id }),
     VideoProgress.deleteMany({ studentId: s._id }),
+    Question.deleteMany({ studentId: s._id }),
+    Note.deleteMany({ studentId: s._id }),
+    Certificate.deleteMany({ studentId: s._id }),
     Session.deleteMany({ userId: s._id }),
   ]);
   await s.deleteOne();

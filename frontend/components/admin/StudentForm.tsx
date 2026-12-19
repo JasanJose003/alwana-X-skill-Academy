@@ -78,13 +78,18 @@ export function StudentForm({ onSubmit, busy }: { onSubmit: (body: Record<string
         <div className="grid max-h-40 gap-2 overflow-y-auto rounded-xl border bg-background/30 p-3 sm:grid-cols-2">
           {courses.data?.length ? courses.data.map((c) => (
             <label key={c.id} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" className="accent-[hsl(217_91%_60%)]" checked={v.courseIds.includes(c.id)}
+              <input type="checkbox" className="accent-primary" checked={v.courseIds.includes(c.id)}
                 onChange={(e) => set("courseIds", e.target.checked ? [...v.courseIds, c.id] : v.courseIds.filter((x) => x !== c.id))} />
               <span className="truncate">{c.title}</span>
+              {c.status !== "active" && <span className="shrink-0 text-xs text-warning">not live</span>}
             </label>
           )) : <p className="text-sm text-muted-foreground">{courses.loading ? "Loading courses…" : "No courses yet"}</p>}
         </div>
       </Field>
+
+      {courses.data?.some((c) => v.courseIds.includes(c.id) && c.status !== "active") && (
+        <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">A course you picked isn&apos;t live yet, so this student won&apos;t see its videos until you open the course and choose <strong>Make live</strong>.</p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Enrollment date"><Input type="datetime-local" value={v.enrollmentDate} onChange={(e) => set("enrollmentDate", e.target.value)} /></Field>

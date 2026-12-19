@@ -16,7 +16,7 @@ export default function Profile() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex-row items-center gap-4 space-y-0">
-            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-primary to-indigo-500 text-lg font-semibold text-white">{initials(user.name)}</div>
+            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-primary text-lg font-semibold text-primary-foreground">{initials(user.name)}</div>
             <div><CardTitle>{user.name}</CardTitle><div className="mt-1"><StatusBadge status={user.status} /></div></div>
           </CardHeader>
           <CardContent className="divide-y divide-border/60">

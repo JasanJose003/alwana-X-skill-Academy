@@ -1,13 +1,13 @@
 import { Request, Response } from "express";
 import { Types } from "mongoose";
 import {
-  ActivityLog, Course, Enrollment, Lesson, StudentPermission, User, VideoProgress, getSettings, effectiveStatus,
+  ActivityLog, Question, Course, Enrollment, Lesson, StudentPermission, User, VideoProgress, getSettings, effectiveStatus,
 } from "../models";
 import { ApiError } from "../utils/ApiError";
 import { ok } from "../utils/respond";
 import { escapeRegex } from "../utils/request";
 import { logActivity } from "../services/activity.service";
-import { buildCourseTimeline, computeLessonState, summarizeTimeline } from "../services/unlock.service";
+import { buildCourseTimeline, computeLessonState, summarizeTimeline, realDate } from "../services/unlock.service";
 import { invalidateMaintenanceCache } from "../middleware/maintenance";
 import { publicUser } from "./auth.controller";
 
@@ -21,7 +21,7 @@ export async function dashboard(_req: Request, res: Response) {
   since.setHours(0, 0, 0, 0);
   const notExpired = { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] };
 
-  const [total, active, expired, suspended, totalCourses, activeCourses, totalVideos, viewsAgg, upcoming, recent, activity, completions] =
+  const [total, active, expired, suspended, totalCourses, activeCourses, totalVideos, viewsAgg, upcoming, recent, activity, completions, openQuestions] =
     await Promise.all([
       User.countDocuments({ role: "student" }),
       User.countDocuments({ role: "student", status: "active", ...notExpired }),
@@ -38,6 +38,7 @@ export async function dashboard(_req: Request, res: Response) {
         { $group: { _id: { d: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, a: "$action" }, n: { $sum: 1 } } },
       ]),
       VideoProgress.countDocuments({ completed: true }),
+      Question.countDocuments({ answeredAt: null }),
     ]);
 
   const days: { date: string; logins: number; views: number }[] = [];
@@ -53,7 +54,7 @@ export async function dashboard(_req: Request, res: Response) {
   ok(res, {
     stats: {
       totalStudents: total, activeStudents: active, expiredStudents: expired, suspendedStudents: suspended,
-      totalCourses, activeCourses, totalVideos, totalViews: viewsAgg[0]?.views ?? 0, completions,
+      totalCourses, activeCourses, totalVideos, totalViews: viewsAgg[0]?.views ?? 0, completions, openQuestions,
       upcomingExpiryCount: upcoming.length,
     },
     upcomingExpiry: upcoming.map((u) => ({ ...publicUser(u), daysLeft: Math.ceil((u.expiresAt!.getTime() - now.getTime()) / DAY) })),
@@ -97,7 +98,7 @@ export async function unlockOverview(req: Request, res: Response) {
     const s = studentMap.get(String(e.studentId));
     if (!c || !s) return [];
     const perm = permMap.get(`${e.studentId}:${e.courseId}`) ?? null;
-    const ctx = { courseStart: e.courseStartDate ?? c.startDate, unlockMode: c.unlockMode as "auto" | "manual", perm, now };
+    const ctx = { courseStart: realDate(e.courseStartDate) ?? c.startDate, unlockMode: c.unlockMode as "auto" | "manual", perm, now };
     const ls = lessonsByCourse.get(String(c._id)) ?? [];
     const unlocked = ls.filter((l) => computeLessonState(l, ctx).unlocked).length;
     return [{
@@ -122,7 +123,7 @@ export async function studentTimeline(req: Request, res: Response) {
   if (!student || !course) throw ApiError.notFound();
   if (!enrollment) throw ApiError.notFound("Student is not enrolled in this course");
   const perm = await StudentPermission.findOne({ studentId: id, courseId }).lean();
-  const courseStart = enrollment.courseStartDate ?? course.startDate;
+  const courseStart = realDate(enrollment.courseStartDate) ?? course.startDate;
   const tl = await buildCourseTimeline(student._id, course._id, { courseStart, unlockMode: course.unlockMode as "auto" | "manual", perm, includeUnpublished: true });
   const lessons = tl.lessons.map((l) => {
     const pid = l.id;
@@ -136,7 +137,7 @@ export async function studentTimeline(req: Request, res: Response) {
     student: publicUser(student),
     course: { id: String(course._id), title: course.title, unlockMode: course.unlockMode, startDate: course.startDate },
     courseStartDate: courseStart,
-    personalStartDate: enrollment.courseStartDate,
+    personalStartDate: realDate(enrollment.courseStartDate),
     modules: tl.modules,
     lessons,
     summary: summarizeTimeline(lessons),

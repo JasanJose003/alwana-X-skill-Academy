@@ -27,8 +27,8 @@ export function CourseForm({ initial, onSubmit, busy }: { initial?: Partial<Cour
         <Field label="Course duration" hint='e.g. "8 weeks" or "30 days"'><Input value={v.durationLabel} onChange={(e) => setV({ ...v, durationLabel: e.target.value })} /></Field>
         <Field label="Course start date (Day 1)"><Input type="datetime-local" value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} /></Field>
         <Field label="Course end date (optional)"><Input type="datetime-local" value={v.endDate} onChange={(e) => setV({ ...v, endDate: e.target.value })} /></Field>
-        <Field label="Status" hint="Students only see active courses">
-          <Select value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as "draft" })}><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></Select>
+        <Field label="Status" hint="Students can only see a course when it is live">
+          <Select value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as "draft" })}><option value="draft">Draft (hidden from students)</option><option value="active">Live</option><option value="archived">Archived</option></Select>
         </Field>
         <Field label="Unlock mode">
           <Select value={v.unlockMode} onChange={(e) => setV({ ...v, unlockMode: e.target.value as "auto" })}>

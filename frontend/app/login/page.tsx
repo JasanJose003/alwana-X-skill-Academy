@@ -1,10 +1,11 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Lock, ShieldCheck, User as UserIcon, PlayCircle, CalendarClock } from "lucide-react";
+import { Eye, EyeOff, Lock, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { APP_TAGLINE } from "@/lib/brand";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/context/AuthContext";
 import { authService } from "@/services";
@@ -45,35 +46,25 @@ function LoginForm() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden border-r bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-primary/20 blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-indigo-500/10 blur-3xl" />
+    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0c262b] p-12 text-white lg:flex">
         <Logo />
-        <div className="relative space-y-8">
-          <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight">Learn at your pace, one lesson a day.</h2>
-          <div className="space-y-4">
-            {[
-              { icon: PlayCircle, t: "Premium recorded lessons", d: "Structured modules built by your instructor" },
-              { icon: CalendarClock, t: "Daily unlock schedule", d: "New lessons open automatically as you progress" },
-              { icon: ShieldCheck, t: "Private access", d: "Accounts are created by your administrator" },
-            ].map(({ icon: I, t, d }) => (
-              <div key={t} className="flex gap-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><I className="h-5 w-5" /></div>
-                <div><p className="font-medium">{t}</p><p className="text-sm text-muted-foreground">{d}</p></div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <p className="relative text-xs text-muted-foreground">© {new Date().getFullYear()} {process.env.NEXT_PUBLIC_APP_NAME || "LearnVault"}</p>
+        {/* The mark, blown up: four colours meeting in an X */}
+        <svg viewBox="29 29 342 342" className="h-[44vh] w-fit" aria-hidden>
+          <g strokeWidth="62" strokeLinecap="round">
+            <path d="M60 60 160 160" stroke="#f2b53a" /><path d="M340 60 240 160" stroke="#e8573a" />
+            <path d="M60 340 160 240" stroke="#2fa59a" /><path d="M340 340 240 240" stroke="#4d74e0" />
+          </g>
+        </svg>
+        <h2 className="max-w-md text-5xl font-bold leading-[1.05] tracking-tight">{APP_TAGLINE}</h2>
       </div>
 
       <div className="flex items-center justify-center p-6">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-6 animate-fade-up" noValidate>
+        <form onSubmit={submit} className="w-full max-w-sm space-y-6" noValidate>
           <div className="lg:hidden"><Logo /></div>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Sign in with the credentials from your administrator.</p>
+            <h1 className="text-4xl font-bold tracking-tight">Sign in</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Use the username or email your instructor gave you.</p>
           </div>
           {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>}
           <div className="space-y-1.5">
@@ -94,7 +85,7 @@ function LoginForm() {
             </div>
           </div>
           <Button type="submit" className="w-full" size="lg" loading={busy}>Sign in</Button>
-          <p className="text-center text-xs text-muted-foreground">Don&apos;t have an account? Contact your administrator. Self-registration is disabled.</p>
+          <p className="text-center text-xs text-muted-foreground">No account yet, or forgot your password? Ask your instructor. They create accounts and reset passwords.</p>
         </form>
       </div>
     </div>

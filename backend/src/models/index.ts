@@ -8,3 +8,4 @@ export * from "./StudentPermission";
 export * from "./VideoProgress";
 export * from "./ActivityLog";
 export * from "./Setting";
+export * from "./Engagement";

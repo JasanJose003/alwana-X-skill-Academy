@@ -108,3 +108,19 @@ Base path: `/api`. All bodies are JSON.
 | GET | `/student/progress` | per-course, per-lesson status |
 
 Progress rules: completion happens automatically at the configured threshold (default 90%). `event: "complete"` (the Mark as completed button) needs at least threshold minus 20 points (default 70%), otherwise `400 NOT_ENOUGH_WATCHED`. The furthest position can only advance by about twice the real elapsed time plus 15 s between heartbeats.
+
+## Announcements, questions, notes and certificates
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/student/announcements` | student | Announcements for everyone plus the student's live courses |
+| GET, PUT | `/student/lessons/:id/note` | student | Private note for one unlocked lesson |
+| GET, POST | `/student/lessons/:id/questions` | student | The student's own questions on a lesson |
+| GET | `/student/courses/:id/certificate` | student | Certificate, issued once every lesson is completed. `COURSE_INCOMPLETE` before that |
+| GET, POST | `/admin/announcements` | admin | List or post. `courseId: null` reaches all students |
+| PUT, DELETE | `/admin/announcements/:id` | admin | Edit or delete |
+| GET | `/admin/questions?status=open\|answered\|all` | admin | Student questions |
+| PUT | `/admin/questions/:id/answer` | admin | Answer a question |
+| DELETE | `/admin/questions/:id` | admin | Delete a question |
+
+`GET /student/dashboard` also returns `unavailable`: assigned courses the student can't open, with `why` set to `preparing`, `archived` or `ended`.

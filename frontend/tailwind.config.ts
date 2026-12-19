@@ -7,7 +7,7 @@ export default {
   theme: {
     container: { center: true, padding: "1.5rem" },
     extend: {
-      fontFamily: { sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"], mono: ["var(--font-geist-mono)", "monospace"] },
+      fontFamily: { sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"], display: ["var(--font-display)", "var(--font-geist-sans)", "sans-serif"], mono: ["var(--font-geist-mono)", "monospace"] },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -23,6 +23,7 @@ export default {
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
         success: "hsl(var(--success))",
         warning: "hsl(var(--warning))",
+        plum: "hsl(var(--plum))",
         sidebar: "hsl(var(--sidebar))",
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
