@@ -1,0 +1,41 @@
+# Render Blueprint: New > Blueprint > connect this repo. Secrets marked sync:false are entered in the dashboard.
+services:
+  - type: web
+    name: lms-api
+    runtime: node
+    rootDir: backend
+    plan: starter            # free instances sleep after inactivity; use a paid plan for production
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false          # e.g. https://your-app.vercel.app (comma-separate extra domains)
+      - key: TRUST_PROXY
+        value: "2"
+      - key: CROSS_SITE_COOKIES
+        value: "false"
+      - key: SESSION_TTL_HOURS
+        value: "12"
+      - key: MAX_FAILED_LOGINS
+        value: "5"
+      - key: LOCKOUT_MINUTES
+        value: "15"
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false          # only needed while running the seed command; remove afterwards

@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 224 47% 5%;
+    --foreground: 210 40% 98%;
+    --card: 223 44% 8%;
+    --card-foreground: 210 40% 98%;
+    --popover: 223 44% 8%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 222 35% 14%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 222 32% 13%;
+    --muted-foreground: 217 15% 64%;
+    --accent: 222 35% 16%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 62% 45%;
+    --warning: 38 92% 55%;
+    --border: 222 30% 16%;
+    --input: 222 30% 18%;
+    --ring: 217 91% 60%;
+    --sidebar: 225 50% 4%;
+    --radius: 0.85rem;
+    color-scheme: dark;
+  }
+  * { @apply border-border; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image:
+      radial-gradient(60rem 30rem at 10% -10%, hsl(217 91% 60% / 0.08), transparent 60%),
+      radial-gradient(40rem 25rem at 100% 0%, hsl(250 80% 60% / 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+  ::selection { background: hsl(217 91% 60% / 0.35); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: hsl(222 30% 20%); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator, input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+}
+
+@layer utilities {
+  .no-select { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .glass { @apply bg-card/70 backdrop-blur-xl; }
+}
