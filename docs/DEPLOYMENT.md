@@ -21,7 +21,7 @@ Option B, manual: **New > Web Service**
 |---|---|
 | Root directory | `backend` |
 | Runtime | Node |
-| Build command | `npm ci && npm run build` |
+| Build command | `npm ci --include=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/health` |
 
