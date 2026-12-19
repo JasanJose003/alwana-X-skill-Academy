@@ -36,7 +36,8 @@ const POSITIONS = [
  *  - moving watermark with the student's identity sits above the video, also in fullscreen
  *  - the iframe is sandboxed without popups or top navigation, so no link inside it can open youtube.com, and a
  *    shield takes every click; play, seek, volume, speed and fullscreen are our own controls
- *  - the video pauses and is covered when the window loses focus. This is a deterrent: browsers give websites
+ *  - the video only plays fullscreen, and pauses and is covered when the student leaves fullscreen, switches
+ *    window or presses the Windows/Command key (the start of most capture shortcuts). This is a deterrent: browsers give websites
  *    no way to stop screen recording, so the watermark is what makes a leak traceable
  *  - progress heartbeats every 15s; access re-checked every 30s so expiry/suspension/locks apply mid-video
  */
@@ -60,7 +61,7 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
   const [fakeFs, setFakeFs] = useState(false); // iPhones can't make a page element fullscreen
   const [yt, setYt] = useState(-1); // YouTube player state: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering
   const [started, setStarted] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState<false | "window" | "fullscreen">(false);
   const [needsTap, setNeedsTap] = useState(false);
   const [time, setTime] = useState({ now: 0, total: 0 });
   const [muted, setMuted] = useState(false);
@@ -68,6 +69,7 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
   const [awake, setAwake] = useState(true); // controls fade out while the video plays untouched
   const sleepTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const revealOnly = useRef(false);
+  const finished = useRef(false);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const block = useCallback((e: ApiError) => {
@@ -121,6 +123,7 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
             onReady: () => { if (!cancelled) setStatus("ready"); },
             onError: () => { if (!cancelled) { setStatus("error"); setMessage("This video can't be played right now. Please try again later or contact your administrator."); } },
             onStateChange: (ev: YT.PlayerEvent) => {
+              finished.current = ev.data === 0;
               setYt(ev.data);
               if (ev.data === 1) { clearTimeout(tapTimer.current); setStarted(true); setNeedsTap(false); }
               if (ev.data === 2) send("pause");
@@ -159,16 +162,40 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
   useEffect(() => { const t = setInterval(() => setPos((p) => (p + 1 + Math.floor(Math.random() * 3)) % POSITIONS.length), 7000); return () => clearInterval(t); }, []);
 
   // Fullscreen on OUR container so the watermark stays on top
+  const cover = useCallback((why: "window" | "fullscreen") => {
+    const p = playerRef.current;
+    if (!p?.getPlayerState || finished.current) return;
+    p.pauseVideo();
+    setHidden(why);
+  }, []);
   useEffect(() => {
-    const h = () => setFs(document.fullscreenElement === wrapRef.current);
+    let was = false;
+    const h = () => {
+      const now = !!wrapRef.current && document.fullscreenElement === wrapRef.current;
+      if (was && !now) cover("fullscreen");
+      was = now;
+      setFs(now);
+    };
     document.addEventListener("fullscreenchange", h);
     return () => document.removeEventListener("fullscreenchange", h);
+  }, [cover]);
+  const enterFs = () => {
+    const el = wrapRef.current;
+    if (!el || document.fullscreenElement === el) return;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => setFakeFs(true));
+    else setFakeFs(true);
+  };
+  const leaveFs = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    setFakeFs(false);
   }, []);
   const toggleFs = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (wrapRef.current?.requestFullscreen) wrapRef.current.requestFullscreen().catch(() => {});
-    else setFakeFs((x) => !x);
+    if (!fs && !fakeFs) return enterFs();
+    if (fakeFs) cover("fullscreen"); // real fullscreen is covered by the fullscreenchange handler
+    leaveFs();
   };
+  // Back to the lesson page when the video finishes or fails
+  useEffect(() => { if (yt === 0 || status === "error" || status === "blocked") leaveFs(); }, [yt, status, leaveFs]);
 
   // Position for our own seek bar
   useEffect(() => {
@@ -182,15 +209,9 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
 
   // Pause and cover when the student switches away or opens a capture tool
   useEffect(() => {
-    const cover = () => {
-      const p = playerRef.current;
-      if (!p?.getPlayerState) return;
-      p.pauseVideo();
-      setHidden(true);
-    };
-    const onBlur = () => { if (document.activeElement?.tagName !== "IFRAME") cover(); };
-    const onVisibility = () => { if (document.hidden) cover(); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "PrintScreen") cover(); };
+    const onBlur = () => { if (document.activeElement?.tagName !== "IFRAME") cover("window"); };
+    const onVisibility = () => { if (document.hidden) cover("window"); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "PrintScreen" || e.key === "Meta") cover("window"); };
     window.addEventListener("blur", onBlur);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("keydown", onKey);
@@ -201,13 +222,14 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
     };
-  }, []);
+  }, [cover]);
 
   const play = () => {
     const p = playerRef.current;
     if (!p) return;
     setHidden(false);
     wake();
+    enterFs();
     p.playVideo();
     // Some phones only start a video when the tap lands on it. If nothing happened, let one tap through.
     if (!started) { clearTimeout(tapTimer.current); tapTimer.current = setTimeout(() => { if (playerRef.current?.getPlayerState() !== 1) setNeedsTap(true); }, 4000); }
@@ -225,7 +247,7 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
     if (e.key === " " || e.key === "k") togglePlay();
     else if (e.key === "ArrowRight") seek(Math.min(time.total, time.now + 10));
     else if (e.key === "ArrowLeft") seek(Math.max(0, time.now - 10));
-    else if (e.key === "f") toggleFs();
+    else if (e.key === "f" || (e.key === "Escape" && fakeFs)) toggleFs();
     else return;
     e.preventDefault();
   };
@@ -281,11 +303,12 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
           {!needsTap && (hidden || !started || yt === 0) && (
             <div className="absolute inset-0 z-20 grid place-items-center bg-[#0c262b] p-6 text-center text-white">
               <div className="flex max-w-xs flex-col items-center gap-3">
-                {hidden && started && <><EyeOff className="h-6 w-6 text-white/70" /><p className="text-sm text-white/80">Paused because you left this window.</p></>}
+                {hidden && started && <><EyeOff className="h-6 w-6 text-white/70" /><p className="text-sm text-white/80">{hidden === "fullscreen" ? "Paused because you left full screen." : "Paused because you left this window."}</p></>}
                 <button type="button" onClick={play} className="flex h-12 items-center gap-2 rounded-full bg-[#f2b53a] px-6 font-semibold text-[#0c262b] hover:bg-[#f2b53a]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                   {yt === 0 && !hidden ? <RotateCcw className="h-5 w-5" /> : <Play className="h-5 w-5" />}
                   {yt === 0 && !hidden ? "Watch again" : started ? "Resume" : "Play lesson"}
                 </button>
+                {!hidden && <p className="text-xs text-white/70">Plays in full screen. Leaving full screen pauses the video.</p>}
               </div>
             </div>
           )}
