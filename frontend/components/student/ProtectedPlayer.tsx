@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Maximize, Minimize, ShieldAlert, Lock } from "lucide-react";
+import { EyeOff, Loader2, Maximize, Minimize, Pause, Play, RotateCcw, ShieldAlert, Lock, Volume2, VolumeX } from "lucide-react";
+import { fmtDuration } from "@/lib/utils";
 import { studentService } from "@/services";
 import { ApiError } from "@/lib/api";
-import { Button } from "@/components/ui/button";
 
 type Playback = Awaited<ReturnType<typeof studentService.playback>>["data"];
 
@@ -34,6 +34,10 @@ const POSITIONS = [
  * Wraps YouTube's official embedded player in our own container:
  *  - video ID is requested from the backend only after every access rule passes, and kept in a ref (never storage)
  *  - moving watermark with the student's identity sits above the video, also in fullscreen
+ *  - the iframe is sandboxed without popups or top navigation, so no link inside it can open youtube.com, and a
+ *    shield takes every click; play, seek, volume, speed and fullscreen are our own controls
+ *  - the video pauses and is covered when the window loses focus. This is a deterrent: browsers give websites
+ *    no way to stop screen recording, so the watermark is what makes a leak traceable
  *  - progress heartbeats every 15s; access re-checked every 30s so expiry/suspension/locks apply mid-video
  */
 export interface PlayerControl { markComplete: () => Promise<unknown> }
@@ -53,6 +57,18 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
   const [wm, setWm] = useState<Playback["watermark"] | null>(null);
   const [pos, setPos] = useState(0);
   const [fs, setFs] = useState(false);
+  const [fakeFs, setFakeFs] = useState(false); // iPhones can't make a page element fullscreen
+  const [yt, setYt] = useState(-1); // YouTube player state: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering
+  const [started, setStarted] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [needsTap, setNeedsTap] = useState(false);
+  const [time, setTime] = useState({ now: 0, total: 0 });
+  const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [awake, setAwake] = useState(true); // controls fade out while the video plays untouched
+  const sleepTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const revealOnly = useRef(false);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const block = useCallback((e: ApiError) => {
     try { playerRef.current?.pauseVideo(); playerRef.current?.destroy(); } catch { /* ignore */ }
@@ -89,18 +105,24 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
         setWm(r.data.watermark);
         await loadYouTubeApi();
         if (cancelled || !mountRef.current || !window.YT) return;
-        const el = document.createElement("div");
+        const el = document.createElement("iframe");
+        const vars = { ...r.data.playerVars, controls: 0, disablekb: 1, fs: 0, start: r.data.resumeAt, enablejsapi: 1, origin: window.location.origin };
+        // No allow-popups and no allow-top-navigation: links to YouTube inside the frame go nowhere
+        el.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+        el.allow = "autoplay; encrypted-media";
+        el.referrerPolicy = "strict-origin-when-cross-origin";
+        el.tabIndex = -1;
+        el.title = "Lesson video";
+        el.src = `${r.data.host}/embed/${encodeURIComponent(r.data.videoId)}?${new URLSearchParams(Object.entries(vars).map(([k, v]) => [k, String(v)]))}`;
         mountRef.current.innerHTML = "";
         mountRef.current.appendChild(el);
         playerRef.current = new window.YT.Player(el, {
-          host: r.data.host,
-          videoId: r.data.videoId,
-          width: "100%", height: "100%",
-          playerVars: { ...r.data.playerVars, start: r.data.resumeAt, origin: window.location.origin },
           events: {
             onReady: () => { if (!cancelled) setStatus("ready"); },
             onError: () => { if (!cancelled) { setStatus("error"); setMessage("This video can't be played right now. Please try again later or contact your administrator."); } },
             onStateChange: (ev: YT.PlayerEvent) => {
+              setYt(ev.data);
+              if (ev.data === 1) { clearTimeout(tapTimer.current); setStarted(true); setNeedsTap(false); }
               if (ev.data === 2) send("pause");
               if (ev.data === 0) send("ended");
             },
@@ -115,6 +137,7 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
     })();
     return () => {
       cancelled = true;
+      clearTimeout(tapTimer.current);
       try { playerRef.current?.destroy(); } catch { /* ignore */ }
       playerRef.current = null;
       meta.current = null;
@@ -143,7 +166,68 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
   }, []);
   const toggleFs = () => {
     if (document.fullscreenElement) document.exitFullscreen();
-    else wrapRef.current?.requestFullscreen?.().catch(() => {});
+    else if (wrapRef.current?.requestFullscreen) wrapRef.current.requestFullscreen().catch(() => {});
+    else setFakeFs((x) => !x);
+  };
+
+  // Position for our own seek bar
+  useEffect(() => {
+    const t = setInterval(() => {
+      const p = playerRef.current;
+      if (!p?.getCurrentTime) return;
+      setTime({ now: p.getCurrentTime() || 0, total: p.getDuration() || 0 });
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
+
+  // Pause and cover when the student switches away or opens a capture tool
+  useEffect(() => {
+    const cover = () => {
+      const p = playerRef.current;
+      if (!p?.getPlayerState) return;
+      p.pauseVideo();
+      setHidden(true);
+    };
+    const onBlur = () => { if (document.activeElement?.tagName !== "IFRAME") cover(); };
+    const onVisibility = () => { if (document.hidden) cover(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "PrintScreen") cover(); };
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    return () => {
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+    };
+  }, []);
+
+  const play = () => {
+    const p = playerRef.current;
+    if (!p) return;
+    setHidden(false);
+    wake();
+    p.playVideo();
+    // Some phones only start a video when the tap lands on it. If nothing happened, let one tap through.
+    if (!started) { clearTimeout(tapTimer.current); tapTimer.current = setTimeout(() => { if (playerRef.current?.getPlayerState() !== 1) setNeedsTap(true); }, 4000); }
+  };
+  const wake = () => { setAwake(true); clearTimeout(sleepTimer.current); sleepTimer.current = setTimeout(() => setAwake(false), 2500); };
+  useEffect(() => () => clearTimeout(sleepTimer.current), []);
+  const showBar = awake || yt !== 1;
+  // On a phone the first tap brings the controls back, the next one pauses
+  const onShield = () => { const reveal = revealOnly.current; revealOnly.current = false; wake(); if (!reveal) togglePlay(); };
+  const togglePlay = () => { if (playerRef.current?.getPlayerState() === 1) playerRef.current.pauseVideo(); else play(); };
+  const seek = (s: number) => { playerRef.current?.seekTo(s, true); setTime((t) => ({ ...t, now: s })); };
+  const toggleMute = () => { const p = playerRef.current; if (!p) return; if (muted) p.unMute(); else p.mute(); setMuted(!muted); };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (status !== "ready" || (e.target as HTMLElement).closest("input,select,button")) return;
+    if (e.key === " " || e.key === "k") togglePlay();
+    else if (e.key === "ArrowRight") seek(Math.min(time.total, time.now + 10));
+    else if (e.key === "ArrowLeft") seek(Math.max(0, time.now - 10));
+    else if (e.key === "f") toggleFs();
+    else return;
+    e.preventDefault();
   };
 
   // Expose manual completion to the parent
@@ -155,12 +239,13 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
 
   const label = wm ? `${wm.name} · @${wm.username} · ${wm.studentId}` : "";
   return (
-    <div ref={wrapRef} className="no-select relative aspect-video w-full overflow-hidden rounded-2xl bg-black ring-1 ring-border [&:fullscreen]:rounded-none"
+    <div ref={wrapRef} className={`no-select relative aspect-video w-full overflow-hidden rounded-2xl bg-black ring-1 ring-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&:fullscreen]:rounded-none ${fakeFs ? "!fixed inset-0 !z-[60] !aspect-auto h-[100dvh] !rounded-none" : ""}`} tabIndex={0} onKeyDown={(e) => { wake(); onKeyDown(e); }} onFocus={wake}
+      onPointerDown={(e) => { revealOnly.current = e.pointerType === "touch" && !showBar; }} onPointerMove={(e) => { if (e.pointerType === "mouse") wake(); }}
       onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
       <div ref={mountRef} className="absolute inset-0 [&>iframe]:h-full [&>iframe]:w-full" />
 
-      {wm && status === "ready" && (
-        <div className="pointer-events-none absolute inset-0 z-10 select-none" aria-hidden>
+      {wm && status === "ready" && started && !hidden && yt !== 0 && (
+        <div className="pointer-events-none absolute inset-0 z-[25] select-none" aria-hidden>
           {/* Faint tiled layer covers the whole frame so cropping doesn't remove it */}
           <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 place-items-center opacity-[0.07]">
             {Array.from({ length: 9 }).map((_, i) => <span key={i} className="-rotate-12 whitespace-nowrap text-[10px] font-semibold text-white sm:text-xs">{wm.username} · {wm.studentId}</span>)}
@@ -188,10 +273,47 @@ export function ProtectedPlayer({ lessonId, onProgress, onBlocked, controlRef }:
         </div>
       )}
       {status === "ready" && (
-        <Button size="icon" variant="secondary" onClick={toggleFs} className="absolute right-3 top-3 z-30 h-8 w-8 bg-black/60 text-white opacity-80 hover:bg-black/80 hover:opacity-100" aria-label={fs ? "Exit fullscreen" : "Fullscreen"}>
-          {fs ? <Minimize /> : <Maximize />}
-        </Button>
+        <>
+          {/* Shield: clicks never reach the YouTube frame */}
+          {!needsTap && <div data-shield className="absolute inset-0 z-20 cursor-pointer" onClick={onShield} />}
+          {needsTap && <p className="pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto w-fit rounded-md bg-black/80 px-3 py-1.5 text-sm text-white">Tap the video to start</p>}
+
+          {!needsTap && (hidden || !started || yt === 0) && (
+            <div className="absolute inset-0 z-20 grid place-items-center bg-[#0c262b] p-6 text-center text-white">
+              <div className="flex max-w-xs flex-col items-center gap-3">
+                {hidden && started && <><EyeOff className="h-6 w-6 text-white/70" /><p className="text-sm text-white/80">Paused because you left this window.</p></>}
+                <button type="button" onClick={play} className="flex h-12 items-center gap-2 rounded-full bg-[#f2b53a] px-6 font-semibold text-[#0c262b] hover:bg-[#f2b53a]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                  {yt === 0 && !hidden ? <RotateCcw className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+                  {yt === 0 && !hidden ? "Watch again" : started ? "Resume" : "Play lesson"}
+                </button>
+              </div>
+            </div>
+          )}
+          {started && !hidden && yt === 2 && (
+            <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center"><span className="grid h-16 w-16 place-items-center rounded-full bg-[#0c262b]/90 text-white"><Play className="h-7 w-7" /></span></div>
+          )}
+
+          {started && !hidden && (
+            <div data-bar className={`absolute inset-x-0 bottom-0 z-30 flex items-center gap-1 bg-[#0c262b]/95 px-2 py-1.5 text-white transition-opacity duration-200 sm:gap-2 sm:px-3 ${showBar ? "" : "pointer-events-none opacity-0"}`} onPointerDown={wake}>
+              <Control label={yt === 1 ? "Pause" : "Play"} onClick={togglePlay}>{yt === 1 ? <Pause /> : <Play />}</Control>
+              <input type="range" aria-label="Position in video" min={0} max={Math.max(1, Math.floor(time.total))} step={1} value={Math.floor(time.now)} onChange={(e) => seek(Number(e.target.value))} className="h-6 min-w-0 flex-1 cursor-pointer accent-[#f2b53a]" />
+              <span className="shrink-0 text-xs tabular-nums text-white/80">{fmtDuration(time.now) || "0:00"} / {fmtDuration(time.total) || "0:00"}</span>
+              <Control label={muted ? "Turn sound on" : "Mute"} onClick={toggleMute}>{muted ? <VolumeX /> : <Volume2 />}</Control>
+              <select aria-label="Speed" value={rate} onChange={(e) => { const x = Number(e.target.value); setRate(x); playerRef.current?.setPlaybackRate(x); }} className="h-8 rounded-md bg-transparent text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2b53a] [&>option]:bg-[#0c262b]">
+                {[0.5, 0.75, 1, 1.25, 1.5, 2].map((x) => <option key={x} value={x}>{x}x</option>)}
+              </select>
+              <Control label={fs || fakeFs ? "Exit fullscreen" : "Fullscreen"} onClick={toggleFs}>{fs || fakeFs ? <Minimize /> : <Maximize />}</Control>
+            </div>
+          )}
+        </>
       )}
     </div>
+  );
+}
+
+function Control({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick}
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2b53a] [&_svg]:h-4 [&_svg]:w-4">{children}</button>
   );
 }
